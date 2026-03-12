@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VideoEarn | Full Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #6366f1; }
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: #f8fafc; 
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        .mobile-card { border-radius: 1.5rem; background: white; border: 1px solid #f1f5f9; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
+        .input-mobile { 
+            width: 100%; padding: 14px; border-radius: 1rem; border: 1px solid #e2e8f0; 
+            font-size: 16px; outline: none; transition: all 0.2s;
+        }
+        .input-mobile:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 10px 0; color: #94a3b8; }
+        .nav-item.active { color: var(--primary); }
+        .badge { font-size: 10px; padding: 2px 8px; border-radius: 99px; font-weight: 800; text-transform: uppercase; }
+        .badge-pending { background: #fef3c7; color: #d97706; }
+        .badge-approved { background: #dcfce7; color: #16a34a; }
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+    </style>
+</head>
+<body class="text-slate-900">
+
+    <!-- Auth Screen -->
+    <div id="auth-screen" class="min-h-screen flex flex-col justify-center px-6 bg-white">
+        <div class="text-center mb-10">
+            <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center text-white text-3xl font-black mx-auto mb-4 shadow-lg shadow-indigo-200">V</div>
+            <h1 class="text-3xl font-black tracking-tight">VideoEarn <span class="text-indigo-600 text-sm align-top">PRO</span></h1>
+            <p class="text-slate-400 font-bold text-xs uppercase tracking-widest mt-1">Management Console</p>
+        </div>
+
+        <div class="space-y-4">
+            <div id="user-inputs">
+                <input type="text" id="reg-name" placeholder="Full Name" class="input-mobile mb-3">
+                <input type="number" id="reg-phone" placeholder="Mobile Number" class="input-mobile">
+            </div>
+            <div id="admin-inputs" class="hidden">
+                <input type="password" id="admin-pass" placeholder="Admin Password" class="input-mobile">
+            </div>
+
+            <button id="main-btn" onclick="app.handleAuth()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-xl shadow-indigo-100 active:scale-95 transition">
+                Sign In
+            </button>
+            
+            <button id="toggle-auth" onclick="app.toggleAuthMode()" class="w-full text-slate-400 font-bold text-xs uppercase py-2">
+                Switch Access Mode
+            </button>
+        </div>
+    </div>
+
+    <!-- App View Container -->
+    <div id="app-container" class="hidden min-h-screen pb-24">
+        <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md px-6 py-4 flex justify-between items-center border-b border-slate-50">
+            <div>
+                <h2 id="header-title" class="text-xl font-black">Dashboard</h2>
+                <p id="header-subtitle" class="text-[10px] text-slate-400 font-bold uppercase"></p>
+            </div>
+            <button onclick="app.logout()" class="p-2 bg-slate-50 rounded-xl text-slate-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd" /></svg>
+            </button>
+        </header>
+
+        <main id="content-area" class="px-6 py-6"></main>
+
+        <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 flex justify-around items-center safe-area-bottom z-50">
+            <button onclick="app.switchTab('home')" class="nav-item active" id="nav-home">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                <span class="text-[10px] font-bold">Home</span>
+            </button>
+            <button onclick="app.switchTab('wallet')" class="nav-item" id="nav-wallet">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                <span class="text-[10px] font-bold">Wallet</span>
+            </button>
+            <div id="admin-nav-only" class="contents hidden">
+                <button onclick="app.switchTab('admin')" class="nav-item" id="nav-admin">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                    <span class="text-[10px] font-bold">Admin</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Video Modal -->
+    <div id="video-overlay" class="hidden fixed inset-0 bg-black z-[100] flex flex-col">
+        <div class="p-6 flex justify-between items-center text-white">
+            <span class="font-bold text-xs uppercase tracking-widest">Watching...</span>
+            <div id="player-timer" class="bg-indigo-600 px-4 py-1 rounded-full font-black text-sm">00s</div>
+        </div>
+        <div class="flex-1 relative flex items-center bg-black">
+            <div id="mobile-player-container" class="w-full aspect-video"></div>
+            <div style="position:absolute; inset:0; z-index:50;"></div>
+        </div>
+        <div class="p-8 safe-area-bottom bg-slate-900 text-white text-center">
+            <p class="text-[10px] font-bold text-slate-500 mb-2">DO NOT CLOSE THE VIDEO</p>
+            <h4 id="player-title" class="font-black text-lg"></h4>
+        </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div id="alert-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-8">
+        <div class="bg-white rounded-[2rem] p-8 w-full max-w-xs text-center shadow-2xl">
+            <div id="alert-icon" class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-xl font-bold">!</div>
+            <h3 id="alert-title" class="font-black text-lg mb-2">Notice</h3>
+            <p id="alert-msg" class="text-slate-400 text-sm font-medium mb-6"></p>
+            <button onclick="app.closeAlert()" class="w-full py-4 bg-slate-900 text-white rounded-xl font-bold">Close</button>
+        </div>
+    </div>
+
+    <script>
+  const app = {
+    state: {
+      role: 'user',
+      user: null,
+      activeTab: 'home',
+      db: {
+        users: JSON.parse(localStorage.getItem('m_users')) || [],
+        tasks: JSON.parse(localStorage.getItem('m_tasks')) || [
+          { id: 1, title: "Welcome Video", ytId: "dQw4w9WgXcQ", reward: 20, duration: 15 }
+        ],
+        payouts: JSON.parse(localStorage.getItem('m_payouts')) || []
+      }
+    },
+
+    init() {
+      const saved = localStorage.getItem('m_session');
+      if (saved) {
+        try {
+          this.state.user = JSON.parse(saved);
+          this.launch();
+        } catch (e) { localStorage.removeItem('m_session'); }
+      }
+      this.toggleAuthModeReset();
+    },
+
+    toggleAuthMode() {
+      this.state.role = (this.state.role === 'user') ? 'admin' : 'user';
+      document.getElementById('user-inputs').classList.toggle('hidden', this.state.role === 'admin');
+      document.getElementById('admin-inputs').classList.toggle('hidden', this.state.role === 'user');
+      document.getElementById('admin-forgot').classList.toggle('hidden', this.state.role === 'user');
+      // Clear input fields on toggle
+      document.getElementById('reg-name').value = '';
+      document.getElementById('reg-phone').value = '';
+      document.getElementById('admin-pass').value = '';
+    },
+
+    // Called at init to show/hide forgot link based on initial role
+    toggleAuthModeReset() {
+      document.getElementById('user-inputs').classList.toggle('hidden', this.state.role === 'admin');
+      document.getElementById('admin-inputs').classList.toggle('hidden', this.state.role === 'user');
+      document.getElementById('admin-forgot').classList.toggle('hidden', this.state.role === 'user');
+    },
+
+    handleAuth() {
+      if (this.state.role === 'admin') {
+        const pass = document.getElementById('admin-pass').value;
+        if (pass !== 'pawne7310') return this.showAlert("Incorrect Admin Password");
+        this.state.user = { name: "Admin", role: "admin" };
+      } else {
+        const name = document.getElementById('reg-name').value.trim();
+        const phone = document.getElementById('reg-phone').value.trim();
+        if (!name || phone.length < 10) return this.showAlert("Valid name and 10-digit number required");
+        let user = this.state.db.users.find(u => u.phone === phone);
+        if (!user) {
+          user = { name, phone, balance: 0, watched: [], role: 'user' };
+          this.state.db.users.push(user);
+          this.save();
+        }
+        this.state.user = user;
+      }
+      localStorage.setItem('m_session', JSON.stringify(this.state.user));
+      this.launch();
+    },
+
+    resetAdminPassword() {
+      const email = prompt("Enter admin email to reset password:");
+      if (email === "tulsidayalpur@gmail.com") {
+        alert("Admin password has been reset to: pawne7310");
+        // This is a demo - actual password reset logic would go here.
+      } else {
+        alert("Email not recognized. Cannot reset password.");
+      }
+    },
+
+    launch() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-container').classList.remove('hidden');
+      if (this.state.user.role === 'admin') {
+        document.getElementById('admin-nav-only').classList.remove('hidden');
+        this.switchTab('admin');
+      } else {
+        this.switchTab('home');
+      }
+      this.syncHeader();
+    },
+
+    logout() { localStorage.removeItem('m_session'); window.location.reload(); },
+    syncHeader() { document.getElementById('header-subtitle').innerText = this.state.user.phone || "Administrator"; },
+
+    switchTab(tab) {
+      this.state.activeTab = tab;
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      const navEl = document.getElementById(`nav-${tab}`);
+      if (navEl) navEl.classList.add('active');
+      document.getElementById('header-title').innerText = tab === 'admin' ? 'Admin Panel' : tab.charAt(0).toUpperCase() + tab.slice(1);
+      this.render();
+    },
+
+    render() {
+      const area = document.getElementById('content-area');
+      if (!area || !this.state.user) return;
+
+      if (this.state.activeTab === 'home') {
+        const u = this.state.db.users.find(x => x.phone === this.state.user.phone);
+        const balance = u ? u.balance : 0;
+        const watched = u ? u.watched : [];
+        const tasks = this.state.db.tasks.filter(t => !watched.includes(t.id));
+
+        area.innerHTML = `
+          <div class="mobile-card bg-indigo-600 p-8 text-white mb-8 shadow-xl shadow-indigo-200">
+            <p class="text-[10px] font-bold uppercase opacity-60">My Wallet</p>
+            <h2 class="text-4xl font-black mt-1">₹${balance}</h2>
+          </div>
+          <h3 class="font-black text-lg mb-4">Daily Videos</h3>
+          <div class="space-y-4">
+            ${tasks.map(t => `
+              <div onclick="app.play(${t.id})" class="mobile-card p-4 flex gap-4 items-center active:bg-slate-50">
+                <img src="https://img.youtube.com/vi/${t.ytId}/mqdefault.jpg" class="w-20 h-14 rounded-xl object-cover">
+                <div class="flex-1 overflow-hidden">
+                  <p class="font-black text-sm truncate">${t.title}</p>
+                  <p class="text-emerald-500 font-bold text-xs">Earn ₹${t.reward} • ${t.duration}s</p>
+                </div>
+                <div class="text-indigo-600"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+              </div>
+            `).join('') || '<p class="text-center py-10 text-slate-400 font-bold">All caught up! Check back later.</p>'}
+          </div>
+        `;
+      }
+
+      if (this.state.activeTab === 'wallet') {
+        const u = this.state.db.users.find(x => x.phone === this.state.user.phone);
+        area.innerHTML = `
+          <div class="mobile-card p-8 text-center mb-6">
+            <p class="text-xs font-bold text-slate-400">BALANCE</p>
+            <h2 class="text-4xl font-black">₹${u ? u.balance : 0}</h2>
+          </div>
+          <div class="space-y-4">
+            <input type="text" id="upi-id" placeholder="UPI ID (example@paytm)" class="input-mobile">
+            <input type="number" id="pay-amt" placeholder="Amount (Min ₹100)" class="input-mobile">
+            <button onclick="app.withdraw()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black">Redeem Points</button>
+          </div>
+        `;
+      }
+
+      if (this.state.activeTab === 'admin') {
+        area.innerHTML = `
+          <!-- Video Management -->
+          <div class="mobile-card p-6 mb-6 border-l-4 border-indigo-500">
+            <h3 class="font-black text-lg mb-4">Add Task</h3>
+            <div class="space-y-3">
+              <input type="text" id="adm-title" placeholder="Title" class="input-mobile">
+              <input type="text" id="adm-url" placeholder="Paste YouTube Link" class="input-mobile">
+              <div class="flex gap-2">
+                <input type="number" id="adm-reward" placeholder="Reward ₹" class="input-mobile">
+                <input type="number" id="adm-duration" placeholder="Seconds" class="input-mobile">
+              </div>
+              <button onclick="app.adminAddTask()" class="w-full py-4 bg-indigo-600 text-white rounded-xl font-black">Add Video</button>
+            </div>
+          </div>
+
+          <!-- Manual User Management -->
+          <div class="mobile-card p-6 mb-8 border-l-4 border-emerald-500">
+            <h3 class="font-black text-lg mb-4">Add Manual User</h3>
+            <div class="space-y-3">
+              <input type="text" id="adm-user-name" placeholder="User Full Name" class="input-mobile">
+              <input type="number" id="adm-user-phone" placeholder="User Mobile Number" class="input-mobile">
+              <button onclick="app.adminManualAddUser()" class="w-full py-4 bg-emerald-600 text-white rounded-xl font-black">Create Account</button>
+            </div>
+          </div>
+
+          <!-- Payout Management -->
+          <h3 class="font-black mb-4 flex justify-between items-center">
+            Withdraw Requests
+            <span class="bg-amber-100 text-amber-600 text-[10px] px-2 py-0.5 rounded-full">${this.state.db.payouts.filter(p => p.status === 'pending').length}</span>
+          </h3>
+          <div class="space-y-3 mb-8">
+            ${this.state.db.payouts.map(p => `
+              <div class="mobile-card p-4">
+                <div class="flex justify-between items-start mb-2">
+                  <div>
+                    <p class="font-black text-sm">${p.name || 'User'}</p>
+                    <p class="text-[10px] text-slate-400 font-mono">${p.phone}</p>
+                    <p class="text-[10px] font-bold text-indigo-500">${p.upi}</p>
+                  </div>
+                  <p class="font-black text-lg">₹${p.amt}</p>
+                </div>
+                <div class="flex gap-2">
+                  ${p.status === 'pending' ? `
+                    <button onclick="app.adminUpdatePayout(${p.id}, 'approved')" class="flex-1 py-2 bg-emerald-500 text-white rounded-lg text-[10px] font-black">APPROVE</button>
+                    <button onclick="app.adminUpdatePayout(${p.id}, 'rejected')" class="flex-1 py-2 bg-slate-100 text-slate-400 rounded-lg text-[10px] font-black">REJECT</button>
+                  ` : `
+                    <div class="w-full text-center py-2 rounded-lg badge-${p.status}">${p.status.toUpperCase()}</div>
+                  `}
+                </div>
+              </div>
+            `).reverse().join('') || '<p class="text-xs text-slate-400 italic">No requests.</p>'}
+          </div>
+
+          <!-- User Management -->
+          <h3 class="font-black mb-4">User Database (${this.state.db.users.length})</h3>
+          <div class="space-y-2">
+            ${this.state.db.users.map(u => `
+              <div class="mobile-card p-4 flex justify-between items-center">
+                <div>
+                  <p class="font-bold text-sm">${u.name}</p>
+                  <p class="text-[10px] font-mono text-slate-400">${u.phone}</p>
+                  <p class="text-[10px] font-bold text-emerald-600">Balance: ₹${u.balance}</p>
+                </div>
+                <button onclick="app.adminDeleteUser('${u.phone}')" class="p-2 bg-red-50 text-red-500 rounded-lg" title="Delete user">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    },
+
+    adminAddTask() {
+      const title = document.getElementById('adm-title').value.trim();
+      const url = document.getElementById('adm-url').value.trim();
+      const reward = parseInt(document.getElementById('adm-reward').value);
+      const duration = parseInt(document.getElementById('adm-duration').value);
+
+      let ytId = "";
+      try {
+        if (url.includes('youtu.be/')) ytId = url.split('youtu.be/')[1].split(/[?#]/)[0];
+        else if (url.includes('watch?v=')) ytId = url.split('v=')[1].split('&')[0];
+        else ytId = url.split('/').pop();
+      } catch (e) { return this.showAlert("Invalid YouTube Link"); }
+
+      if (!title || !ytId || isNaN(reward)) return this.showAlert("Fill all fields");
+      this.state.db.tasks.push({ id: Date.now(), title, ytId, reward, duration: duration || 30 });
+      this.save();
+      this.render();
+      this.showAlert("Video Task Published!");
+    },
+
+    adminManualAddUser() {
+      const name = document.getElementById('adm-user-name').value.trim();
+      const phone = document.getElementById('adm-user-phone').value.trim();
+
+      if (!name || phone.length < 10) return this.showAlert("Enter valid name and number");
+
+      const exists = this.state.db.users.find(u => u.phone === phone);
+      if (exists) return this.showAlert("This number is already registered!");
+
+      const newUser = { name, phone, balance: 0, watched: [], role: 'user' };
+      this.state.db.users.push(newUser);
+      this.save();
+      this.render();
+      this.showAlert("User Created Successfully!", "Success");
+    },
+
+    adminDeleteUser(phone) {
+      if (confirm(`Permanently delete user with phone ${phone}?`)) {
+        this.state.db.users = this.state.db.users.filter(u => u.phone !== phone);
+        this.save();
+        this.render();
+      }
+    },
+
+    adminUpdatePayout(id, status) {
+      const p = this.state.db.payouts.find(x => x.id === id);
+      if (p) {
+        p.status = status;
+        this.save();
+        this.render();
+        this.showAlert(`Payment ${status.toUpperCase()}`);
+      }
+    },
+
+    play(id) {
+      const t = this.state.db.tasks.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('video-overlay').classList.remove('hidden');
+      document.getElementById('player-title').innerText = t.title;
+      document.getElementById('mobile-player-container').innerHTML = `
+        <iframe width="100%" height="100%" src="https://www.youtube.com/embed/${t.ytId}?autoplay=1&controls=0&disablekb=1&modestbranding=1" frameborder="0"></iframe>
+      `;
+
+      let sec = t.duration;
+      const clock = setInterval(() => {
+        const el = document.getElementById('player-timer');
+        if (el) el.innerText = `${sec}s`;
+        if (--sec < 0) {
+          clearInterval(clock);
+          this.reward(t);
+        }
+      }, 1000);
+    },
+
+    reward(t) {
+      const u = this.state.db.users.find(x => x.phone === this.state.user.phone);
+      if (u && !u.watched.includes(t.id)) {
+        u.balance += t.reward;
+        u.watched.push(t.id);
+        this.save();
+      }
+      document.getElementById('video-overlay').classList.add('hidden');
+      this.showAlert(`₹${t.reward} Added to Wallet!`, "Success");
+      this.render();
+    },
+
+    withdraw() {
+      const upi = document.getElementById('upi-id').value.trim();
+      const amt = parseInt(document.getElementById('pay-amt').value);
+      const u = this.state.db.users.find(x => x.phone === this.state.user.phone);
+      if (!u || amt < 100 || amt > u.balance || !upi.includes('@')) return this.showAlert("Check details and balance.");
+      u.balance -= amt;
+      this.state.db.payouts.push({ id: Date.now(), phone: u.phone, name: u.name, upi, amt, status: 'pending' });
+      this.save();
+      this.showAlert("Withdrawal Request Submitted.");
+      this.render();
+    },
+
+    showAlert(msg, title = "System") {
+      document.getElementById('alert-title').innerText = title;
+      document.getElementById('alert-msg').innerText = msg;
+      document.getElementById('alert-modal').classList.remove('hidden');
+    },
+
+    closeAlert() { document.getElementById('alert-modal').classList.add('hidden'); },
+
+    save() {
+      localStorage.setItem('m_users', JSON.stringify(this.state.db.users));
+      localStorage.setItem('m_tasks', JSON.stringify(this.state.db.tasks));
+      localStorage.setItem('m_payouts', JSON.stringify(this.state.db.payouts));
+    }
+  };
+
+  window.onload = () => app.init();
+</script>
+  </body>
+  </html> 
